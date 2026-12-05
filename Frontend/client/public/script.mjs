@@ -10,17 +10,43 @@ const isNode = typeof window === "undefined";
 if (isBrowser) {
   // Event listener for search input
   searchMovies();
-
-  // Expose saveMoviesToFile to the global scope
-  window.saveMovie = saveMovie;
 }
 
-//Added to check code runs on Node.js Environment 
+// Added to check code runs on Node.js environment
 if (isNode) {
-  const fs = require('fs');
+  await import("fs");
 } else {
   // Browser-specific logic
-  console.log('Running in the browser');
+  console.log("Running in the browser");
+}
+
+export function validateMovieData(data) {
+  return (
+    Boolean(data) &&
+    data.title &&
+    data.year &&
+    data.category &&
+    data.requestedBy?.username &&
+    data.language &&
+    data.trailerLink &&
+    data.movieLink &&
+    data.modernTrailerLink &&
+    data.dateWatched &&
+    data.imdbLink &&
+    data.tmdbLink &&
+    !isNaN(data.year) &&
+    typeof data.subtitles === "boolean"
+  );
+}
+
+export function isValidUrl(string) {
+  if (!string) return true;
+  try {
+    new URL(string);
+    return true;
+  } catch (_) {
+    return false;
+  }
 }
 
 // Filtering and Sorting
@@ -113,6 +139,10 @@ export async function saveMovie(event) {
   }
 }
 
+if (isBrowser) {
+  window.saveMovie = saveMovie;
+}
+
 export async function loadMovieFromFile() {
   const fileInput = document.getElementById("fileInput");
   if (fileInput.files.length === 0) {
@@ -147,7 +177,10 @@ export async function loadMovieFromFile() {
     }
   };
   reader.onerror = function () {
-    console.error("Error reading file:", reader.error);
+    console.error(
+      "Error reading file:",
+      reader.error?.message || reader.error || "Unknown error"
+    );
     alert("Error reading file. Please try again.");
   };
   reader.readAsText(file);
@@ -173,34 +206,6 @@ export async function updateMovieListJson(movies) {
   } catch (error) {
     console.error("Error updating movie list:", error);
     throw error;
-  }
-}
-
-export function validateMovieData(data) {
-  return (
-    data.title &&
-    data.year &&
-    data.category &&
-    data.requestedBy.username &&
-    data.language &&
-    data.trailerLink &&
-    data.movieLink &&
-    data.modernTrailerLink &&
-    data.dateWatched &&
-    data.imdbLink &&
-    data.tmdbLink &&
-    !isNaN(data.year) &&
-    typeof data.subtitles === "boolean"
-  );
-}
-
-export function isValidUrl(string) {
-  if (!string) return true;
-  try {
-    new URL(string);
-    return true;
-  } catch (_) {
-    return false;
   }
 }
 
@@ -294,28 +299,34 @@ if (isBrowser) {
 
 if (isBrowser) {
   const currentTheme = getPreferredTheme();
-  document.getElementById("themeSelector").value = currentTheme;
+  const themeSelector = document.getElementById("themeSelector");
+  if (themeSelector) {
+    themeSelector.value = currentTheme;
+  }
 
-  document.getElementById("saveSettingsBtn").addEventListener("click", function () {
-    const emailNotifications = document.getElementById("emailNotifications").checked;
-    const discordNotifications = document.getElementById("discordNotifications").checked;
-    const voteLimit = document.getElementById("voteLimit").value;
-    const votingDeadline = document.getElementById("votingDeadline").value;
-    const theme = document.getElementById("themeSelector").value;
-    const feedback = document.getElementById("feedback").value;
+  const saveSettingsBtn = document.getElementById("saveSettingsBtn");
+  if (saveSettingsBtn) {
+    saveSettingsBtn.addEventListener("click", function () {
+      const emailNotifications = document.getElementById("emailNotifications")?.checked;
+      const discordNotifications = document.getElementById("discordNotifications")?.checked;
+      const voteLimit = document.getElementById("voteLimit")?.value;
+      const votingDeadline = document.getElementById("votingDeadline")?.value;
+      const theme = document.getElementById("themeSelector")?.value;
+      const feedback = document.getElementById("feedback")?.value;
 
-    setTheme(theme);
-    console.log({
-      emailNotifications,
-      discordNotifications,
-      voteLimit,
-      votingDeadline,
-      theme,
-      feedback,
+      setTheme(theme);
+      console.log({
+        emailNotifications,
+        discordNotifications,
+        voteLimit,
+        votingDeadline,
+        theme,
+        feedback,
+      });
+
+      window.bootstrap.Modal.getInstance(
+        document.getElementById("settingsModal")
+      );
     });
-
-    window.bootstrap.Modal.getInstance(
-      document.getElementById("settingsModal")
-    );
-  });
+  }
 }
